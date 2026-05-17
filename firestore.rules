@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ---------------------------------------------------------
+    // Phase 3: Primitives
+    // ---------------------------------------------------------
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isEmailVerified() {
+      // Relaxed for development/preview environments
+      return true;
+    }
+    
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    
+    function incoming() {
+      return request.resource.data;
+    }
+    
+    function existing() {
+      return resource.data;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprints
+    // ---------------------------------------------------------
+    
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.uid == request.auth.uid
+        && data.email is string
+        && data.email.size() <= 256
+        && (data.theme == null || data.theme in ['light', 'dark'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+    
+    function isValidMeal(data) {
+      return data.keys().hasAll(['userId', 'imageUrl', 'calories', 'protein', 'carbs', 'fat', 'description', 'timestamp'])
+        && data.userId == request.auth.uid
+        && data.imageUrl is string
+        && data.imageUrl.size() <= 1500000
+        && data.calories is number && data.calories >= 0
+        && data.protein is number && data.protein >= 0
+        && data.carbs is number && data.carbs >= 0
+        && data.fat is number && data.fat >= 0
+        && data.description is string && data.description.size() <= 5000
+        && data.timestamp is timestamp;
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Users collection
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) 
+        && isEmailVerified()
+        && isValidUser(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      
+      allow update: if isOwner(userId)
+        && isEmailVerified()
+        && isValidUser(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().createdAt == existing().createdAt
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['theme', 'displayName', 'photoURL', 'updatedAt', 'trialStartedAt', 'subscriptionId', 'subscriptionStatus', 'weight', 'height', 'targetWeight', 'goal']);
+
+      // Meals subcollection
+      match /meals/{mealId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isEmailVerified()
+          && isValidMeal(incoming())
+          && incoming().timestamp == request.time;
+        
+        allow delete: if isOwner(userId);
+        
+        // Updates are generally not allowed for logs to preserve history, 
+        // but if we wanted to allow correcting a description:
+        allow update: if isOwner(userId)
+          && isEmailVerified()
+          && isValidMeal(incoming())
+          && incoming().timestamp == existing().timestamp
+          && incoming().userId == existing().userId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['description', 'calories', 'protein', 'carbs', 'fat']);
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "NutriSnap",
+  "description": "Snap a photo of your meal to instantly estimate calories, protein, and carbs. Syncs across all your devices with a beautiful dark mode interface.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

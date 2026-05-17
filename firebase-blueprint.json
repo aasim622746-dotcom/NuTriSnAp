@@ -1,0 +1,53 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "weight": { "type": "number" },
+        "height": { "type": "number" },
+        "targetWeight": { "type": "number" },
+        "goal": { "type": "string", "enum": ["fat_loss", "maintenance", "muscle_gain"] },
+        "trialStartedAt": { "type": "string", "format": "date-time" },
+        "subscriptionId": { "type": "string" },
+        "subscriptionStatus": { "type": "string", "enum": ["none", "active", "canceled", "past_due"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "MealLog": {
+      "title": "Meal Log",
+      "description": "Nutrition data for a captured meal image",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "calories": { "type": "number" },
+        "protein": { "type": "number" },
+        "carbs": { "type": "number" },
+        "fat": { "type": "number" },
+        "description": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "imageUrl", "calories", "protein", "carbs", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "The user's own profile."
+    },
+    "/users/{userId}/meals/{mealId}": {
+      "schema": "MealLog",
+      "description": "A collection of meal logs for a specific user."
+    }
+  }
+}
